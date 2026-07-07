@@ -77,5 +77,10 @@ ECHOPULSE_TIP_TRACKER_TIMEOUT = "Time in seconds to keep an active advertisement
 ECHOPULSE_OPT_EXCLUDE_SELF = "Exclude my Recruitment"
 ECHOPULSE_TIP_EXCLUDE_SELF = "If checked, it will not track your own recruitment advertisements sent in public chats."
 
+ECHOPULSE_CONFIRM_CLEAN_HIST_TEXT = "What do you want to clear from the Guild History?"
+ECHOPULSE_CONFIRM_CLEAN_NON_FAV = "Only Non-Favorites"
+ECHOPULSE_CONFIRM_CLEAN_ALL = "Clear All"
+ECHOPULSE_CONFIRM_CANCEL = "Cancel"
+
 -- Help updates
 table.insert(ECHOPULSE_HELP, "/pulsetracker : Opens or closes the recruitment tracker.")

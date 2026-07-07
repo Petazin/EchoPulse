@@ -78,6 +78,11 @@ if (GetLocale() == "esES" or GetLocale() == "esMX") then
 	ECHOPULSE_OPT_EXCLUDE_SELF = "Excluir mi Reclutamiento"
 	ECHOPULSE_TIP_EXCLUDE_SELF = "Si está marcado, no rastreará tus propios anuncios de reclutamiento enviados por chat público."
 
+	ECHOPULSE_CONFIRM_CLEAN_HIST_TEXT = "¿Qué deseas limpiar del Historial de Guilds?"
+	ECHOPULSE_CONFIRM_CLEAN_NON_FAV = "Solo No Favoritos"
+	ECHOPULSE_CONFIRM_CLEAN_ALL = "Limpiar Todo"
+	ECHOPULSE_CONFIRM_CANCEL = "Cancelar"
+
 	-- Help updates
 	table.insert(ECHOPULSE_HELP, "/pulsetracker : Abre o cierra el rastreador de reclutamiento.")
 end

@@ -208,10 +208,18 @@ function EchoPulseTracker:ClearActive()
 	end
 end
 
--- Clears all persistent guild history
-function EchoPulseTracker:ClearHistory()
-	if EP_characterConfig then
-		EP_characterConfig.guildHistory = {}
+-- Clears persistent guild history (optionally keeping followed guilds)
+function EchoPulseTracker:ClearHistory(onlyNonFollowed)
+	if EP_characterConfig and EP_characterConfig.guildHistory then
+		if onlyNonFollowed then
+			for gName, data in pairs(EP_characterConfig.guildHistory) do
+				if not data.followed then
+					EP_characterConfig.guildHistory[gName] = nil
+				end
+			end
+		else
+			EP_characterConfig.guildHistory = {}
+		end
 	end
 	if EchoPulseTracker.RefreshUI then
 		EchoPulseTracker:RefreshUI()

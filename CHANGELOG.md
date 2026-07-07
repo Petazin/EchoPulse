@@ -7,6 +7,7 @@
 - Added Guild Tracking (Favorites): Shift-click any guild in the history tab to toggle active monitoring. Followed guilds are sorted to the top of the history list, styled with a gold star `*` and yellow text. Active ads matching followed guilds will also be highlighted in gold.
 - Added Interactive Tabbed Window: Drag-and-drop frame `EchoPulseTrackerFrame` with two views: "Active Ads" (with configurable timeout, default 2.5 minutes) and "Guild History" (with detailed hover tooltips of known recruiters and ads).
 - Interactive Quick Actions: Left-click a listing to whisper the recruiter; right-click to discard active ads or delete guilds from the history list.
+- Improved Clear Button: Clicking "Clear" in the history tab now shows a native confirmation popup allowing you to either "Clear Only Non-Favorites" (keeping your followed guilds intact) or "Clear All".
 - Added Search Bar: Real-time text filter edit box inside the tracker frame.
 - Added Window position and state persistency.
 - Added slash command `/pulsetracker` (also `/tracker`).

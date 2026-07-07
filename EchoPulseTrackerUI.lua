@@ -655,7 +655,7 @@ function EchoPulseTracker:CreateUI()
 		if currentTab == "active" then
 			EchoPulseTracker:ClearActive()
 		else
-			EchoPulseTracker:ClearHistory()
+			StaticPopup_Show("ECHOPULSE_CONFIRM_CLEAN_HISTORY")
 		end
 	end)
 
@@ -788,4 +788,22 @@ function EchoPulseTracker:CreateMinimapButton()
 		btn:Show()
 	end
 end
+
+-- Native WoW Static Popup Dialog for History Clearing Confirmation
+StaticPopupDialogs["ECHOPULSE_CONFIRM_CLEAN_HISTORY"] = {
+	text = ECHOPULSE_CONFIRM_CLEAN_HIST_TEXT or "¿Qué deseas limpiar del Historial de Hermandades?",
+	button1 = ECHOPULSE_CONFIRM_CLEAN_NON_FAV or "Solo No Favoritos",
+	button2 = ECHOPULSE_CONFIRM_CLEAN_ALL or "Limpiar Todo",
+	button3 = ECHOPULSE_CONFIRM_CANCEL or "Cancelar",
+	OnButton1 = function()
+		EchoPulseTracker:ClearHistory(true)
+	end,
+	OnButton2 = function()
+		EchoPulseTracker:ClearHistory(false)
+	end,
+	timeout = 0,
+	whileDead = true,
+	hideOnEscape = true,
+	preferredIndex = 3,
+}
 
