@@ -51,13 +51,27 @@ end
 
 local function EP_SendChatMessage(msg, chatType, languageID, channel, callback)
 	local function doSend()
-		if channel then
-			SendChatMessage(msg, chatType, languageID, channel)
-		elseif languageID then
-			SendChatMessage(msg, chatType, languageID)
-		else
-			SendChatMessage(msg, chatType)
+		if msg and #msg > 255 then
+			if DEFAULT_CHAT_FRAME then
+				DEFAULT_CHAT_FRAME:AddMessage("|cffffcc00[EchoPulse] Advertencia:|r El mensaje supera los 255 caracteres y podría enviarse incompleto (truncado por WoW).")
+			end
 		end
+
+		local success, err
+		if channel then
+			success, err = pcall(SendChatMessage, msg, chatType, languageID, channel)
+		elseif languageID then
+			success, err = pcall(SendChatMessage, msg, chatType, languageID)
+		else
+			success, err = pcall(SendChatMessage, msg, chatType)
+		end
+
+		if not success then
+			if DEFAULT_CHAT_FRAME then
+				DEFAULT_CHAT_FRAME:AddMessage("|cffff3333[EchoPulse]|r Error al enviar chat: " .. tostring(err))
+			end
+		end
+
 		if callback then
 			callback()
 		end
@@ -135,6 +149,15 @@ function EchoPulse_OnLoad()
 	SLASH_ECHOPULSESETMESSAGE1 = "/pulsemessage"
 	SLASH_ECHOPULSESETMESSAGE2 = "/pulsemsg"
 
+	-- Tracker Slash Command
+	SlashCmdList["ECHOPULSETRACKER"] = function()
+		if EchoPulseTracker and EchoPulseTracker.ToggleWindow then
+			EchoPulseTracker:ToggleWindow()
+		end
+	end
+	SLASH_ECHOPULSETRACKER1 = "/pulsetracker"
+	SLASH_ECHOPULSETRACKER2 = "/tracker"
+
 	-- Help
 	SlashCmdList["ECHOPULSEHELP"] = function()
 		for _, l in pairs(ECHOPULSE_HELP) do
@@ -198,6 +221,34 @@ function EchoPulse_OnEvent(self, event)
 		end
 		if EP_characterConfig.smartRNGVariance == nil then
 			EP_characterConfig.smartRNGVariance = 5
+		end
+
+		-- Recruitment Tracker Initializations
+		if EP_characterConfig.trackerKeywords == nil then
+			EP_characterConfig.trackerKeywords = "recru, reclu, recrui, recluta"
+		end
+		if EP_characterConfig.trackerTimeout == nil then
+			EP_characterConfig.trackerTimeout = 150
+		end
+		if EP_characterConfig.guildHistory == nil then
+			EP_characterConfig.guildHistory = {}
+		end
+		if EP_characterConfig.trackerExcludeSelf == nil then
+			EP_characterConfig.trackerExcludeSelf = true
+		end
+		if EP_characterConfig.showMinimapButton == nil then
+			EP_characterConfig.showMinimapButton = true
+		end
+		if EP_characterConfig.minimapAngle == nil then
+			EP_characterConfig.minimapAngle = 150
+		end
+
+		-- Initialize Tracker logical and visual subsystems
+		if EchoPulseTracker and EchoPulseTracker.Init then
+			EchoPulseTracker:Init()
+		end
+		if EchoPulseTracker and EchoPulseTracker.CreateMinimapButton then
+			EchoPulseTracker:CreateMinimapButton()
 		end
 
 		-- Register Options Panel
@@ -438,9 +489,86 @@ function EchoPulse_CreateOptionsPanel()
 	end
 	rngCheck:SetScript("OnClick", UpdateRNGState)
 
+	-- Tracker options
+	local trackerLabel = panel:CreateFontString(nil, "ARTWORK", "GameFontNormalSmall")
+	trackerLabel:SetPoint("TOPLEFT", combatCheck, "BOTTOMLEFT", 5, -15)
+	trackerLabel:SetText(ECHOPULSE_TRACKER_KEYWORDS or "Palabras Clave:")
+
+	local trackerEdit = CreateFrame("EditBox", "EchoPulseTrackerKeywordsEdit", panel, "InputBoxTemplate")
+	trackerEdit:SetSize(180, 20)
+	trackerEdit:SetPoint("LEFT", trackerLabel, "RIGHT", 8, 0)
+	trackerEdit:SetAutoFocus(false)
+	trackerEdit:SetScript("OnTextChanged", function(self, isUserInput)
+		if isUserInput then EP_characterConfig.trackerKeywords = self:GetText() end
+	end)
+	trackerEdit:SetScript("OnEnter", function(self)
+		GameTooltip:SetOwner(self, "ANCHOR_RIGHT")
+		GameTooltip:SetText(ECHOPULSE_TIP_TRACKER_KEYWORDS, nil, nil, nil, nil, true)
+		GameTooltip:Show()
+	end)
+	trackerEdit:SetScript("OnLeave", function(self) GameTooltip:Hide() end)
+
+	local trackerTimeLabel = panel:CreateFontString(nil, "ARTWORK", "GameFontNormalSmall")
+	trackerTimeLabel:SetPoint("LEFT", trackerEdit, "RIGHT", 15, 0)
+	trackerTimeLabel:SetText(ECHOPULSE_TRACKER_TIMEOUT or "Exp. (s):")
+
+	local trackerTimeEdit = CreateFrame("EditBox", "EchoPulseTrackerTimeoutEdit", panel, "InputBoxTemplate")
+	trackerTimeEdit:SetSize(40, 20)
+	trackerTimeEdit:SetPoint("LEFT", trackerTimeLabel, "RIGHT", 8, 0)
+	trackerTimeEdit:SetAutoFocus(false)
+	trackerTimeEdit:SetNumeric(true)
+	trackerTimeEdit:SetScript("OnTextChanged", function(self, isUserInput)
+		if isUserInput then 
+			local val = tonumber(self:GetText()) or 150
+			EP_characterConfig.trackerTimeout = val
+		end
+	end)
+	trackerTimeEdit:SetScript("OnEnter", function(self)
+		GameTooltip:SetOwner(self, "ANCHOR_RIGHT")
+		GameTooltip:SetText(ECHOPULSE_TIP_TRACKER_TIMEOUT, nil, nil, nil, nil, true)
+		GameTooltip:Show()
+	end)
+	trackerTimeEdit:SetScript("OnLeave", function(self) GameTooltip:Hide() end)
+
+	local minimapCheck = CreateFrame("CheckButton", "EchoPulseMinimapCheck", panel, "UICheckButtonTemplate")
+	minimapCheck:SetSize(24, 24)
+	minimapCheck:SetPoint("LEFT", trackerTimeEdit, "RIGHT", 25, 0)
+	minimapCheck.text = minimapCheck:CreateFontString(nil, "OVERLAY", "GameFontNormalSmall")
+	minimapCheck.text:SetPoint("LEFT", minimapCheck, "RIGHT", 0, 1)
+	minimapCheck.text:SetText(ECHOPULSE_OPT_MINIMAP or "Icono Minimapa")
+	minimapCheck:SetScript("OnClick", function(self)
+		local val = self:GetChecked()
+		EP_characterConfig.showMinimapButton = val
+		if EchoPulseMinimapButton then
+			if val then EchoPulseMinimapButton:Show() else EchoPulseMinimapButton:Hide() end
+		end
+	end)
+	minimapCheck:SetScript("OnEnter", function(self)
+		GameTooltip:SetOwner(self, "ANCHOR_RIGHT")
+		GameTooltip:SetText(ECHOPULSE_TIP_MINIMAP, nil, nil, nil, nil, true)
+		GameTooltip:Show()
+	end)
+	minimapCheck:SetScript("OnLeave", function(self) GameTooltip:Hide() end)
+
+	local excludeSelfCheck = CreateFrame("CheckButton", "EchoPulseTrackerExcludeSelfCheck", panel, "UICheckButtonTemplate")
+	excludeSelfCheck:SetSize(24, 24)
+	excludeSelfCheck:SetPoint("LEFT", minimapCheck.text, "RIGHT", 25, 0)
+	excludeSelfCheck.text = excludeSelfCheck:CreateFontString(nil, "OVERLAY", "GameFontNormalSmall")
+	excludeSelfCheck.text:SetPoint("LEFT", excludeSelfCheck, "RIGHT", 0, 1)
+	excludeSelfCheck.text:SetText(ECHOPULSE_OPT_EXCLUDE_SELF or "Excluir mi Reclutamiento")
+	excludeSelfCheck:SetScript("OnClick", function(self)
+		EP_characterConfig.trackerExcludeSelf = self:GetChecked()
+	end)
+	excludeSelfCheck:SetScript("OnEnter", function(self)
+		GameTooltip:SetOwner(self, "ANCHOR_RIGHT")
+		GameTooltip:SetText(ECHOPULSE_TIP_EXCLUDE_SELF, nil, nil, nil, nil, true)
+		GameTooltip:Show()
+	end)
+	excludeSelfCheck:SetScript("OnLeave", function(self) GameTooltip:Hide() end)
+
 	-- Headers
 	local hOn = panel:CreateFontString(nil, "ARTWORK", "GameFontNormalSmall")
-	hOn:SetPoint("TOPLEFT", combatCheck, "BOTTOMLEFT", 5, -10)
+	hOn:SetPoint("TOPLEFT", trackerLabel, "BOTTOMLEFT", 0, -15)
 	hOn:SetText(ECHOPULSE_COL_ACTIVE)
 	
 	local hChan = panel:CreateFontString(nil, "ARTWORK", "GameFontNormalSmall")
@@ -500,8 +628,14 @@ function EchoPulse_CreateOptionsPanel()
 				row.msg = CreateFrame("EditBox", nil, row, "InputBoxTemplate")
 				row.msg:SetHeight(20)
 				row.msg:SetPoint("LEFT", 95, 0)
-				row.msg:SetPoint("RIGHT", -150, 0)
+				row.msg:SetPoint("RIGHT", -180, 0)
 				row.msg:SetAutoFocus(false)
+
+				-- Character Count Remaining
+				row.charCount = row:CreateFontString(nil, "ARTWORK", "GameFontHighlightSmall")
+				row.charCount:SetPoint("LEFT", row.msg, "RIGHT", 5, 0)
+				row.charCount:SetWidth(40)
+				row.charCount:SetJustifyH("CENTER")
 				
 				-- City Only Checkbox
 				row.cityCheck = CreateFrame("CheckButton", nil, row, "UICheckButtonTemplate")
@@ -549,8 +683,29 @@ function EchoPulse_CreateOptionsPanel()
 			
 			row.msg:SetScript("OnTextChanged", nil)
 			row.msg:SetText(entry.message or "")
+
+			-- Initial char count calculation
+			local initRemaining = 255 - row.msg:GetNumLetters()
+			row.charCount:SetText(tostring(initRemaining))
+			if initRemaining < 0 then
+				row.charCount:SetTextColor(1, 0, 0) -- Rojo brillante si supera el límite
+			elseif initRemaining <= 20 then
+				row.charCount:SetTextColor(1, 0.3, 0.3) -- Rojo suave si está cerca del límite
+			else
+				row.charCount:SetTextColor(0.6, 0.6, 0.6)
+			end
+
 			row.msg:SetScript("OnTextChanged", function(self, isUserInput) 
 				if isUserInput then entry.message = self:GetText() end 
+				local rem = 255 - self:GetNumLetters()
+				row.charCount:SetText(tostring(rem))
+				if rem < 0 then
+					row.charCount:SetTextColor(1, 0, 0) -- Rojo brillante
+				elseif rem <= 20 then
+					row.charCount:SetTextColor(1, 0.3, 0.3) -- Rojo suave
+				else
+					row.charCount:SetTextColor(0.6, 0.6, 0.6)
+				end
 			end)
 			
 			row.cityCheck:SetScript("OnClick", nil)
@@ -586,7 +741,15 @@ function EchoPulse_CreateOptionsPanel()
 			UpdateRNGState()
 		end
 		if rngVar then rngVar:SetText(tostring(EP_characterConfig.smartRNGVariance or 5)) end
-		content:SetWidth(scrollFrame:GetWidth() - 20)
+		if EchoPulseTrackerKeywordsEdit then EchoPulseTrackerKeywordsEdit:SetText(EP_characterConfig.trackerKeywords or "recru, reclu, recrui, recluta") end
+		if EchoPulseTrackerTimeoutEdit then EchoPulseTrackerTimeoutEdit:SetText(tostring(EP_characterConfig.trackerTimeout or 150)) end
+		if EchoPulseMinimapCheck then EchoPulseMinimapCheck:SetChecked(EP_characterConfig.showMinimapButton ~= false) end
+		if EchoPulseTrackerExcludeSelfCheck then EchoPulseTrackerExcludeSelfCheck:SetChecked(EP_characterConfig.trackerExcludeSelf ~= false) end
+		local w = scrollFrame:GetWidth()
+		if not w or w <= 0 then
+			w = 620
+		end
+		content:SetWidth(w - 20)
 		RefreshRows()
 	end)
 	-- Add Button
@@ -625,6 +788,17 @@ function EchoPulse_CreateOptionsPanel()
 	
 	panel.refreshToggle = UpdateToggleBtn
 	UpdateToggleBtn()
+
+	-- Open Tracker Button
+	local openTrackerBtn = CreateFrame("Button", nil, panel, "UIPanelButtonTemplate")
+	openTrackerBtn:SetSize(120, 25)
+	openTrackerBtn:SetPoint("BOTTOMLEFT", toggleBtn, "BOTTOMRIGHT", 10, 0)
+	openTrackerBtn:SetText(ECHOPULSE_TRACKER_BTN or "Abrir Rastreador")
+	openTrackerBtn:SetScript("OnClick", function()
+		if EchoPulseTracker and EchoPulseTracker.ToggleWindow then
+			EchoPulseTracker:ToggleWindow()
+		end
+	end)
 
 	panel.refresh = RefreshRows
 	

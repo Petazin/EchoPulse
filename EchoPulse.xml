@@ -5,6 +5,8 @@ C:\Projects\WoW\Bin\Interface\FrameXML\UI.xsd">
 	<Script file="localization.fr.lua" />
 	<Script file="localization.es.lua" />
 	<Script file="EchoPulse.lua" />
+	<Script file="EchoPulseTracker.lua" />
+	<Script file="EchoPulseTrackerUI.lua" />
 	<Frame name="EchoPulse_Frame" frameStrata="HIGH" toplevel="true" enableMouse="false" movable="false">
 		<Scripts>
 			<OnLoad function="EchoPulse_OnLoad" />

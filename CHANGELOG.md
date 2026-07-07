@@ -1,5 +1,28 @@
 # Changelog - EchoPulse
 
+## [06/07/2026] v2.4.0
+
+- Added Recruitment Tracker: Passive real-time chat scanning for recruitment advertisements based on customizable keywords (defaults: `recru, reclu, recrui, recluta`).
+- Added Guild History: Persistent database storing detected guilds, their known recruiters (colored by class) and their latest advertisements.
+- Added Guild Tracking (Favorites): Shift-click any guild in the history tab to toggle active monitoring. Followed guilds are sorted to the top of the history list, styled with a gold star `*` and yellow text. Active ads matching followed guilds will also be highlighted in gold.
+- Added Interactive Tabbed Window: Drag-and-drop frame `EchoPulseTrackerFrame` with two views: "Active Ads" (with configurable timeout, default 2.5 minutes) and "Guild History" (with detailed hover tooltips of known recruiters and ads).
+- Interactive Quick Actions: Left-click a listing to whisper the recruiter; right-click to discard active ads or delete guilds from the history list.
+- Added Search Bar: Real-time text filter edit box inside the tracker frame.
+- Added Window position and state persistency.
+- Added slash command `/pulsetracker` (also `/tracker`).
+- Added Minimap Button: Interactive and circular draggable minimap icon to quickly show/hide the tracker (left-click), open options (right-click), or open directly in the History Tab (Shift + left-click). Redesigned textures to prevent transparency issues.
+- Added Exclude Self configuration checkbox: Allows you to toggle whether your own recruitment messages are tracked by the scanner.
+- Added Resizable Window: Drag the bottom-right corner to freely resize the tracker window. Columns (PJ, Guild, Lang, Message, Time) will dynamically adjust their widths.
+- Added 5-Column Grid Layout: Includes detailed Character Name (PJ), Guild, Message Language (ES, EN, etc.), Message Text (wrapped up to 2 lines and truncated to prevent line overlapping), and Timestamp.
+- Bugfix: Fixed a global variable scope leak where `guildName` was not declared locally in the active listing code block, causing all incoming advertisements to falsely report the last globally matched guild.
+- Integrated all options and tooltips inside Blizzard Options category panel.
+
+## [06/07/2026] v2.3.2
+
+- Bugfix: Se envolvió el despacho de mensajes en `pcall` seguro para evitar el bucle infinito de errores de Lua cuando el cliente excede los límites de velocidad del chat de WoW Classic, reportando el fallo en el chat (`DEFAULT_CHAT_FRAME`) sin romper los temporizadores globales.
+- Bugfix: Corregido un fallo en el panel de opciones visuales donde las opciones de canales/mensajes no se mostraban tras el reload debido a un ancho negativo calculado (`-20` al devolver `0` la API de WoW en la carga inicial de `OnShow`), colapsando la lista de mensajes. Se agregó un ancho de fallback seguro.
+- Feature: Añadido contador interactivo de caracteres restantes (se torna de color rojo suave cuando quedan 20 o menos caracteres, y rojo brillante en negativo si excede los 255 caracteres permitidos). Se emite un mensaje de advertencia proactiva en el chat de WoW al enviar un mensaje de más de 255 caracteres para alertar de un posible truncamiento por parte del juego. Se corrigió un error de tipo `anchor family connection` en su posicionamiento.
+
 ## [02/04/2026] v2.3.1
 
 - Bugfix: Corregido un fallo donde los mensajes destinados a la Hermandad ("g") fallaban silenciosamente debido a una validación estricta de variables `nil` en la API moderna de chat (C_ChatInfo/SendChatMessage).

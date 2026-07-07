@@ -54,4 +54,30 @@ if (GetLocale() == "esES" or GetLocale() == "esMX") then
 	ECHOPULSE_TIP_RNG = "Añade una variación aleatoria (en segundos) a cada mensaje para simular a un humano y burlar sistemas anti-spam."
 	ECHOPULSE_OPT_VARIANCE = "Varianza (s)"
 	ECHOPULSE_TIP_VARIANCE = "Cantidad máxima de segundos (+ o -) que el temporizador podrá variar en cada envío."
+
+	-- Recruitment Tracker Localizations
+	ECHOPULSE_TRACKER_TITLE = "Rastreador de Reclutamiento"
+	ECHOPULSE_TRACKER_TAB_ACTIVE = "Activos"
+	ECHOPULSE_TRACKER_TAB_HISTORY = "Historial Guilds"
+	ECHOPULSE_TRACKER_BTN = "Abrir Rastreador"
+	ECHOPULSE_TRACKER_KEYWORDS = "Palabras Clave:"
+	ECHOPULSE_TRACKER_TIMEOUT = "Exp. (s):"
+	ECHOPULSE_TRACKER_CLEAN = "Limpiar"
+	ECHOPULSE_TRACKER_CLEAN_HISTORY = "Limpiar Historial"
+	ECHOPULSE_TRACKER_FILTER_LABEL = "Filtrar por texto:"
+	ECHOPULSE_TRACKER_WARN_EMPTY = "No hay reclutamientos activos..."
+	ECHOPULSE_TRACKER_WARN_EMPTY_HIST = "El historial está vacío."
+	ECHOPULSE_TRACKER_RECRUITERS_TOOLTIP = "Reclutadores conocidos:\n"
+
+	ECHOPULSE_OPT_MINIMAP = "Icono Minimapa"
+	ECHOPULSE_TIP_MINIMAP = "Muestra u oculta el botón circular de EchoPulse en el minimapa."
+
+	ECHOPULSE_TIP_TRACKER_KEYWORDS = "Palabras clave separadas por comas para filtrar anuncios de reclutamiento de hermandad en los chats públicos."
+	ECHOPULSE_TIP_TRACKER_TIMEOUT = "Tiempo en segundos para mantener visible un anuncio en la pestaña 'Activos' antes de que expire automáticamente."
+
+	ECHOPULSE_OPT_EXCLUDE_SELF = "Excluir mi Reclutamiento"
+	ECHOPULSE_TIP_EXCLUDE_SELF = "Si está marcado, no rastreará tus propios anuncios de reclutamiento enviados por chat público."
+
+	-- Help updates
+	table.insert(ECHOPULSE_HELP, "/pulsetracker : Abre o cierra el rastreador de reclutamiento.")
 end

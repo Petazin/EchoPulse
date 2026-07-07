@@ -53,3 +53,29 @@ ECHOPULSE_OPT_RNG = "Humanize (RNG)"
 ECHOPULSE_TIP_RNG = "Adds a random variation (in seconds) to each message delay to simulate a human and bypass anti-spam algorithms."
 ECHOPULSE_OPT_VARIANCE = "Variance (s)"
 ECHOPULSE_TIP_VARIANCE = "Maximum amount of seconds (+ or -) the timer can vary for each dispatch."
+
+-- Recruitment Tracker Localizations
+ECHOPULSE_TRACKER_TITLE = "Recruitment Tracker"
+ECHOPULSE_TRACKER_TAB_ACTIVE = "Active Ads"
+ECHOPULSE_TRACKER_TAB_HISTORY = "Guild History"
+ECHOPULSE_TRACKER_BTN = "Open Tracker"
+ECHOPULSE_TRACKER_KEYWORDS = "Keywords:"
+ECHOPULSE_TRACKER_TIMEOUT = "Timeout (s):"
+ECHOPULSE_TRACKER_CLEAN = "Clear"
+ECHOPULSE_TRACKER_CLEAN_HISTORY = "Clear History"
+ECHOPULSE_TRACKER_FILTER_LABEL = "Filter text:"
+ECHOPULSE_TRACKER_WARN_EMPTY = "No active recruitment ads found..."
+ECHOPULSE_TRACKER_WARN_EMPTY_HIST = "Guild history is empty."
+ECHOPULSE_TRACKER_RECRUITERS_TOOLTIP = "Known Recruiters:\n"
+
+ECHOPULSE_OPT_MINIMAP = "Minimap Icon"
+ECHOPULSE_TIP_MINIMAP = "Shows or hides the EchoPulse circular icon on the minimap."
+
+ECHOPULSE_TIP_TRACKER_KEYWORDS = "Comma-separated keywords to filter guild recruitment advertisements in public chat channels."
+ECHOPULSE_TIP_TRACKER_TIMEOUT = "Time in seconds to keep an active advertisement visible before it automatically expires."
+
+ECHOPULSE_OPT_EXCLUDE_SELF = "Exclude my Recruitment"
+ECHOPULSE_TIP_EXCLUDE_SELF = "If checked, it will not track your own recruitment advertisements sent in public chats."
+
+-- Help updates
+table.insert(ECHOPULSE_HELP, "/pulsetracker : Opens or closes the recruitment tracker.")
