@@ -1,11 +1,7 @@
 # Changelog - EchoPulse
 
-## [v2.4.0] - 2026-07-06 (Archivado: 2026-11-15)
+## [06/07/2026] v2.4.0
 
-### Status
-- **Estado del Proyecto**: Congelado / Archivado. Ciclo de desarrollo completado satisfactoriamente.
-
-### Changes
 - Added Recruitment Tracker: Passive real-time chat scanning for recruitment advertisements based on customizable keywords (defaults: `recru, reclu, recrui, recluta`).
 - Added Guild History: Persistent database storing detected guilds, their known recruiters (colored by class) and their latest advertisements.
 - Added Guild Tracking (Favorites): Shift-click any guild in the history tab to toggle active monitoring. Followed guilds are sorted to the top of the history list, styled with a gold star `*` and yellow text. Active ads matching followed guilds will also be highlighted in gold.
