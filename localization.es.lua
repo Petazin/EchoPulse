@@ -83,6 +83,18 @@ if (GetLocale() == "esES" or GetLocale() == "esMX") then
 	ECHOPULSE_CONFIRM_CLEAN_ALL = "Limpiar Todo"
 	ECHOPULSE_CONFIRM_CANCEL = "Cancelar"
 
+	ECHOPULSE_CHANNELS_BTN = "Canales"
+	ECHOPULSE_CHANNELS_TITLE = "Gestión de Canales"
+	ECHOPULSE_CHANNELS_TAB_GLOBAL = "Globales"
+	ECHOPULSE_CHANNELS_TAB_JOINED = "Mis Canales"
+	ECHOPULSE_CHANNELS_JOIN = "Entrar"
+	ECHOPULSE_CHANNELS_LEAVE = "Salir"
+	ECHOPULSE_CHANNELS_NOT_JOINED = "No unido"
+	ECHOPULSE_CHANNELS_EMPTY = "No estás unido a ningún canal."
+	ECHOPULSE_CHANNELS_LIMIT_MSG = "Límite de 10 canales alcanzado. Abre 'Mis Canales' y sal de alguno para liberar espacio."
+	ECHOPULSE_CHANNELS_REFRESH = "Actualizar"
+
 	-- Help updates
 	table.insert(ECHOPULSE_HELP, "/pulsetracker : Abre o cierra el rastreador de reclutamiento.")
+	table.insert(ECHOPULSE_HELP, "/pulsechannels : Lista canales activos ([GLOBAL]/[ZONA]) y globales sugeridos.")
 end

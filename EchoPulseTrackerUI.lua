@@ -334,11 +334,17 @@ function EchoPulseTracker:CreateRowFrame(parent)
 	local row = CreateFrame("Button", nil, parent)
 	row:SetHeight(34)
 
-	-- Visual highlight background on hover
+	-- Visual highlight background on hover (modern flat row)
 	row.bg = row:CreateTexture(nil, "BACKGROUND")
 	row.bg:SetAllPoints()
-	row.bg:SetColorTexture(1, 1, 1, 0.05)
+	row.bg:SetColorTexture(0.14, 0.17, 0.24, 0.85)
 	row.bg:Hide()
+
+	row.divider = row:CreateTexture(nil, "BORDER")
+	row.divider:SetColorTexture(0.20, 0.24, 0.32, 0.55)
+	row.divider:SetHeight(1)
+	row.divider:SetPoint("BOTTOMLEFT", 4, 0)
+	row.divider:SetPoint("BOTTOMRIGHT", -4, 0)
 
 	-- Sender (Character Name)
 	row.senderText = row:CreateFontString(nil, "ARTWORK", "GameFontHighlightSmall")
@@ -395,7 +401,7 @@ function EchoPulseTracker:CreateRowFrame(parent)
 			GameTooltip:AddLine(" ")
 			GameTooltip:AddLine(self.record.message, 0.9, 0.9, 0.9, true)
 			GameTooltip:AddLine(" ")
-			GameTooltip:AddLine("|cff00ff00Clic Izquierdo:|r Susurrar |cff00ff00Clic Derecho:|r Descartar", 0.6, 0.6, 0.6)
+			GameTooltip:AddLine("|cff00ff00Clic Izq:|r Susurrar  |cffffd12eAlt + Clic:|r Buscar Guild (/who)  |cffff4444Clic Der:|r Descartar", 0.6, 0.6, 0.6)
 		else
 			local label = self.record.followed and ("* < " .. self.record.guild .. " >") or ("< " .. self.record.guild .. " >")
 			local r, g, b = self.record.followed and 1 or 0, self.record.followed and 0.82 or 1, self.record.followed and 0 or 1
@@ -425,6 +431,10 @@ function EchoPulseTracker:CreateRowFrame(parent)
 
 	row:SetScript("OnClick", function(self, button)
 		if button == "LeftButton" then
+			if self.tab == "active" and IsAltKeyDown() and EchoPulseTracker.LookupGuildByWho then
+				EchoPulseTracker:LookupGuildByWho(self.record.name)
+				return
+			end
 			if self.tab == "history" and IsShiftKeyDown() then
 				if EP_characterConfig and EP_characterConfig.guildHistory and EP_characterConfig.guildHistory[self.record.guild] then
 					local data = EP_characterConfig.guildHistory[self.record.guild]
@@ -455,7 +465,10 @@ function EchoPulseTracker:CreateRowFrame(parent)
 			end
 
 			if targetName then
-				ChatFrame_OpenChat("/w " .. targetName .. " ", SELECTED_CHAT_FRAME)
+				local openChat = (ChatFrameUtil and ChatFrameUtil.OpenChat) or ChatFrame_OpenChat
+				if openChat then
+					openChat("/w " .. targetName .. " ", SELECTED_CHAT_FRAME)
+				end
 			end
 		elseif button == "RightButton" then
 			if self.tab == "active" then
@@ -483,13 +496,48 @@ function EchoPulseTracker:CreateRowFrame(parent)
 	return row
 end
 
+-- Flat styling helper matching EchoPulseMainFrame
+local function ApplyTrackerFlatBackdrop(f, bg, border, edgeSize)
+	if not f.SetBackdrop then return end
+	f:SetBackdrop({
+		bgFile = "Interface\\Buttons\\WHITE8x8",
+		edgeFile = "Interface\\Buttons\\WHITE8x8",
+		edgeSize = edgeSize or 1,
+		insets = { left = 0, right = 0, top = 0, bottom = 0 },
+	})
+	if bg then f:SetBackdropColor(bg[1], bg[2], bg[3], bg[4] or 1) end
+	if border then f:SetBackdropBorderColor(border[1], border[2], border[3], border[4] or 1) end
+end
+
+local function CreateTrackerFlatButton(parent, width, height, text)
+	local btn = CreateFrame("Button", nil, parent, BackdropTemplateMixin and "BackdropTemplate" or nil)
+	btn:SetSize(width, height)
+	ApplyTrackerFlatBackdrop(btn, { 0.15, 0.18, 0.25, 1 }, { 0.22, 0.26, 0.34, 1 }, 1)
+
+	btn.label = btn:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
+	btn.label:SetPoint("CENTER", 0, 0)
+	btn.label:SetText(text or "")
+
+	btn:SetScript("OnEnter", function(self)
+		if self.active then return end
+		self:SetBackdropColor(0.21, 0.26, 0.36, 1)
+		self:SetBackdropBorderColor(0.92, 0.72, 0.16, 0.65)
+	end)
+	btn:SetScript("OnLeave", function(self)
+		if self.active then return end
+		self:SetBackdropColor(0.15, 0.18, 0.25, 1)
+		self:SetBackdropBorderColor(0.22, 0.26, 0.34, 1)
+	end)
+	return btn
+end
+
 -- Create the main User Interface frame
 function EchoPulseTracker:CreateUI()
 	if trackerFrame then return end
 
-	-- Main Window Frame
+	-- Main Window Frame (Modern Dark Slate + Gold Accent)
 	trackerFrame = CreateFrame("Frame", "EchoPulseTrackerFrame", UIParent, BackdropTemplateMixin and "BackdropTemplate" or nil)
-	trackerFrame:SetSize(480, 420)
+	trackerFrame:SetSize(640, 440)
 	trackerFrame:SetFrameStrata("HIGH")
 	trackerFrame:SetToplevel(true)
 	trackerFrame:SetClampedToScreen(true)
@@ -497,14 +545,7 @@ function EchoPulseTracker:CreateUI()
 	trackerFrame:SetMovable(true)
 	trackerFrame:RegisterForDrag("LeftButton")
 
-	-- Backdrop Settings
-	trackerFrame:SetBackdrop({
-		bgFile = "Interface\\ChatFrame\\ChatFrameBackground",
-		edgeFile = "Interface\\DialogFrame\\UI-DialogBox-Border",
-		tile = true, tileSize = 32, edgeSize = 16,
-		insets = { left = 4, right = 4, top = 4, bottom = 4 }
-	})
-	trackerFrame:SetBackdropColor(0, 0, 0, 0.85)
+	ApplyTrackerFlatBackdrop(trackerFrame, { 0.06, 0.07, 0.10, 0.96 }, { 0.22, 0.26, 0.34, 1 }, 1)
 
 	-- Drag handlers
 	trackerFrame:SetScript("OnDragStart", function(self) self:StartMoving() end)
@@ -522,42 +563,60 @@ function EchoPulseTracker:CreateUI()
 		if EP_characterConfig then EP_characterConfig.trackerOpen = false end
 	end)
 
+	-- Header bar
+	local header = CreateFrame("Frame", nil, trackerFrame, BackdropTemplateMixin and "BackdropTemplate" or nil)
+	header:SetHeight(42)
+	header:SetPoint("TOPLEFT", 0, 0)
+	header:SetPoint("TOPRIGHT", 0, 0)
+	ApplyTrackerFlatBackdrop(header, { 0.09, 0.11, 0.15, 1 }, { 0.22, 0.26, 0.34, 1 }, 1)
 
+	local accentLine = header:CreateTexture(nil, "OVERLAY")
+	accentLine:SetColorTexture(1.00, 0.82, 0.18, 0.9)
+	accentLine:SetHeight(2)
+	accentLine:SetPoint("BOTTOMLEFT", 0, 0)
+	accentLine:SetPoint("BOTTOMRIGHT", 0, 0)
 
-	-- Title text
-	local title = trackerFrame:CreateFontString(nil, "ARTWORK", "GameFontNormal")
-	title:SetPoint("TOPLEFT", 12, -12)
-	title:SetText(ECHOPULSE_TRACKER_TITLE or "Rastreador de Reclutamiento")
+	local title = header:CreateFontString(nil, "OVERLAY", "GameFontNormalLarge")
+	title:SetPoint("LEFT", 16, 0)
+	title:SetText("|cffffd12eEchoPulse|r  |cff8892a0" .. (ECHOPULSE_TRACKER_TITLE or "Rastreador de Reclutamiento") .. "|r")
 
-	-- Close Button [X]
-	local closeBtn = CreateFrame("Button", nil, trackerFrame, "UIPanelCloseButton")
-	closeBtn:SetPoint("TOPRIGHT", -2, -2)
+	-- Close Button [×]
+	local closeBtn = CreateTrackerFlatButton(header, 26, 26, "×")
+	closeBtn:SetPoint("RIGHT", -10, 0)
+	closeBtn:SetBackdropColor(0.22, 0.14, 0.16, 1)
+	closeBtn.label:SetTextColor(1, 0.85, 0.85)
 	closeBtn:SetScript("OnClick", function() trackerFrame:Hide() end)
 
 	-- Tab 1: Active recruiters button
-	local tabActive = CreateFrame("Button", nil, trackerFrame, "UIPanelButtonTemplate")
-	tabActive:SetSize(100, 22)
-	tabActive:SetPoint("TOPLEFT", 12, -32)
-	tabActive:SetText(ECHOPULSE_TRACKER_TAB_ACTIVE or "Activos")
-	
+	local tabActive = CreateTrackerFlatButton(trackerFrame, 120, 28, ECHOPULSE_TRACKER_TAB_ACTIVE or "Activos")
+	tabActive:SetPoint("TOPLEFT", header, "BOTTOMLEFT", 14, -10)
+
 	-- Tab 2: Guild history button
-	local tabHistory = CreateFrame("Button", nil, trackerFrame, "UIPanelButtonTemplate")
-	tabHistory:SetSize(120, 22)
-	tabHistory:SetPoint("LEFT", tabActive, "RIGHT", 5, 0)
-	tabHistory:SetText(ECHOPULSE_TRACKER_TAB_HISTORY or "Historial Guilds")
+	local tabHistory = CreateTrackerFlatButton(trackerFrame, 136, 28, ECHOPULSE_TRACKER_TAB_HISTORY or "Historial Guilds")
+	tabHistory:SetPoint("LEFT", tabActive, "RIGHT", 8, 0)
 
 	-- Refresh Tab highlight states
 	local function UpdateTabColors()
-		local fsActive = tabActive:GetFontString()
-		local fsHistory = tabHistory:GetFontString()
-		if fsActive and fsHistory then
-			if currentTab == "active" then
-				fsActive:SetTextColor(0, 1, 0) -- Green highlighted
-				fsHistory:SetTextColor(1, 0.82, 0)
-			else
-				fsActive:SetTextColor(1, 0.82, 0)
-				fsHistory:SetTextColor(0, 1, 0)
-			end
+		if currentTab == "active" then
+			tabActive.active = true
+			tabActive:SetBackdropColor(0.14, 0.17, 0.24, 1)
+			tabActive:SetBackdropBorderColor(0.92, 0.72, 0.16, 1)
+			tabActive.label:SetTextColor(1, 0.82, 0.18)
+
+			tabHistory.active = false
+			tabHistory:SetBackdropColor(0.12, 0.15, 0.21, 0.8)
+			tabHistory:SetBackdropBorderColor(0.22, 0.26, 0.34, 0.9)
+			tabHistory.label:SetTextColor(0.62, 0.67, 0.75)
+		else
+			tabHistory.active = true
+			tabHistory:SetBackdropColor(0.14, 0.17, 0.24, 1)
+			tabHistory:SetBackdropBorderColor(0.92, 0.72, 0.16, 1)
+			tabHistory.label:SetTextColor(1, 0.82, 0.18)
+
+			tabActive.active = false
+			tabActive:SetBackdropColor(0.12, 0.15, 0.21, 0.8)
+			tabActive:SetBackdropBorderColor(0.22, 0.26, 0.34, 0.9)
+			tabActive.label:SetTextColor(0.62, 0.67, 0.75)
 		end
 	end
 
@@ -575,27 +634,56 @@ function EchoPulseTracker:CreateUI()
 
 	UpdateTabColors()
 
-	-- Search / Text filter bar
-	local filterLabel = trackerFrame:CreateFontString(nil, "ARTWORK", "GameFontNormalSmall")
-	filterLabel:SetPoint("TOPLEFT", tabActive, "BOTTOMLEFT", 0, -10)
-	filterLabel:SetText(ECHOPULSE_TRACKER_FILTER_LABEL or "Filtrar por texto:")
-
-	local searchBox = CreateFrame("EditBox", nil, trackerFrame, "InputBoxTemplate")
-	searchBox:SetSize(160, 18)
-	searchBox:SetPoint("LEFT", filterLabel, "RIGHT", 8, 0)
+	-- Modern Search Box (aligned right next to tabs)
+	local searchBox = CreateFrame("EditBox", nil, trackerFrame, BackdropTemplateMixin and "BackdropTemplate" or nil)
+	searchBox:SetSize(200, 26)
+	searchBox:SetPoint("RIGHT", trackerFrame, "RIGHT", -14, 0)
+	searchBox:SetPoint("TOP", tabActive, "TOP", 0, -1)
 	searchBox:SetAutoFocus(false)
+	searchBox:SetFontObject("GameFontHighlightSmall")
+	searchBox:SetTextInsets(8, 8, 0, 0)
+	ApplyTrackerFlatBackdrop(searchBox, { 0.05, 0.06, 0.09, 1 }, { 0.22, 0.26, 0.34, 1 }, 1)
+	searchBox:SetScript("OnEscapePressed", function(self) self:ClearFocus() end)
+	searchBox:SetScript("OnEditFocusGained", function(self)
+		self:SetBackdropBorderColor(0.92, 0.72, 0.16, 1)
+	end)
+	searchBox:SetScript("OnEditFocusLost", function(self)
+		self:SetBackdropBorderColor(0.22, 0.26, 0.34, 1)
+	end)
 	searchBox:SetScript("OnTextChanged", function(self)
 		searchFilter = self:GetText()
 		EchoPulseTracker:RefreshUI()
 	end)
 
+	local filterLabel = trackerFrame:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
+	filterLabel:SetPoint("RIGHT", searchBox, "LEFT", -8, 0)
+	filterLabel:SetTextColor(0.62, 0.67, 0.75)
+	filterLabel:SetText(ECHOPULSE_TRACKER_FILTER_LABEL or "Filtrar:")
+
+	-- Column Header Strip
+	local colHeader = CreateFrame("Frame", nil, trackerFrame, BackdropTemplateMixin and "BackdropTemplate" or nil)
+	colHeader:SetHeight(24)
+	colHeader:SetPoint("TOPLEFT", tabActive, "BOTTOMLEFT", 0, -10)
+	colHeader:SetPoint("RIGHT", trackerFrame, "RIGHT", -14, 0)
+	ApplyTrackerFlatBackdrop(colHeader, { 0.08, 0.10, 0.14, 1 }, { 0.22, 0.26, 0.34, 1 }, 1)
+
+	local hInfo = colHeader:CreateFontString(nil, "OVERLAY", "GameFontNormalSmall")
+	hInfo:SetPoint("LEFT", 10, 0)
+	hInfo:SetTextColor(1, 0.82, 0.18)
+	hInfo:SetText("PJ  /  HERMANDAD  /  IDIOMA  /  ANUNCIO")
+
+	local hTime = colHeader:CreateFontString(nil, "OVERLAY", "GameFontNormalSmall")
+	hTime:SetPoint("RIGHT", -24, 0)
+	hTime:SetTextColor(1, 0.82, 0.18)
+	hTime:SetText("TIEMPO")
+
 	-- ScrollFrame container
 	local scrollFrame = CreateFrame("ScrollFrame", "EchoPulseTrackerScrollFrame", trackerFrame, "UIPanelScrollFrameTemplate")
-	scrollFrame:SetPoint("TOPLEFT", filterLabel, "BOTTOMLEFT", 0, -10)
-	scrollFrame:SetPoint("BOTTOMRIGHT", -28, 40)
+	scrollFrame:SetPoint("TOPLEFT", colHeader, "BOTTOMLEFT", 0, -6)
+	scrollFrame:SetPoint("BOTTOMRIGHT", -28, 46)
 
 	local scrollChild = CreateFrame("Frame", "EchoPulseTrackerScrollChild", scrollFrame)
-	scrollChild:SetSize(420, 1)
+	scrollChild:SetSize(580, 1)
 	scrollChild:SetPoint("TOPLEFT")
 	scrollFrame:SetScrollChild(scrollChild)
 	trackerFrame.scrollChild = scrollChild
@@ -603,54 +691,48 @@ function EchoPulseTracker:CreateUI()
 	-- Window Resizing configuration
 	trackerFrame:SetResizable(true)
 	if trackerFrame.SetResizeBounds then
-		trackerFrame:SetResizeBounds(460, 300, 900, 700)
+		trackerFrame:SetResizeBounds(480, 320, 960, 740)
 	else
-		trackerFrame:SetMinResize(460, 300)
-		trackerFrame:SetMaxResize(900, 700)
+		trackerFrame:SetMinResize(480, 320)
+		trackerFrame:SetMaxResize(960, 740)
 	end
 
 	trackerFrame:SetScript("OnSizeChanged", function(self, width, height)
-		scrollFrame:SetSize(width - 40, height - 100)
-		scrollChild:SetWidth(width - 60)
+		scrollChild:SetWidth(math.max(400, width - 52))
 		EchoPulseTracker:RefreshUI()
 	end)
 
 	-- Resize handle in bottom right corner
 	local resizeButton = CreateFrame("Button", nil, trackerFrame)
 	resizeButton:SetSize(16, 16)
-	resizeButton:SetPoint("BOTTOMRIGHT", -4, 4)
-	
+	resizeButton:SetPoint("BOTTOMRIGHT", -3, 3)
+
 	local normalTex = resizeButton:CreateTexture()
 	normalTex:SetTexture("Interface\\ChatFrame\\UI-ChatIM-SizeGrabber-Up")
 	normalTex:SetAllPoints()
 	resizeButton:SetNormalTexture(normalTex)
-	
+
 	local highlightTex = resizeButton:CreateTexture()
 	highlightTex:SetTexture("Interface\\ChatFrame\\UI-ChatIM-SizeGrabber-Highlight")
 	highlightTex:SetAllPoints()
 	resizeButton:SetHighlightTexture(highlightTex)
-	
-	resizeButton:SetScript("OnMouseDown", function(self, button)
-		trackerFrame:StartSizing("BOTTOMRIGHT")
-	end)
-	
-	resizeButton:SetScript("OnMouseUp", function(self, button)
+
+	resizeButton:SetScript("OnMouseDown", function() trackerFrame:StartSizing("BOTTOMRIGHT") end)
+	resizeButton:SetScript("OnMouseUp", function()
 		trackerFrame:StopMovingOrSizing()
 		SavePosition()
 		EchoPulseTracker:RefreshUI()
 	end)
 
 	-- Empty state label warning
-	local emptyLabel = trackerFrame:CreateFontString(nil, "ARTWORK", "GameFontHighlightSmall")
+	local emptyLabel = trackerFrame:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
 	emptyLabel:SetPoint("CENTER", scrollFrame, "CENTER", 0, 0)
-	emptyLabel:SetTextColor(0.6, 0.6, 0.6)
+	emptyLabel:SetTextColor(0.55, 0.60, 0.68)
 	trackerFrame.emptyLabel = emptyLabel
 
-	-- Clear Button (Active or History depending on tab)
-	local clearBtn = CreateFrame("Button", nil, trackerFrame, "UIPanelButtonTemplate")
-	clearBtn:SetSize(120, 22)
-	clearBtn:SetPoint("BOTTOMLEFT", 12, 10)
-	clearBtn:SetText(ECHOPULSE_TRACKER_CLEAN or "Limpiar")
+	-- Footer buttons
+	local clearBtn = CreateTrackerFlatButton(trackerFrame, 108, 26, ECHOPULSE_TRACKER_CLEAN or "Limpiar")
+	clearBtn:SetPoint("BOTTOMLEFT", 14, 12)
 	clearBtn:SetScript("OnClick", function()
 		if currentTab == "active" then
 			EchoPulseTracker:ClearActive()
@@ -659,7 +741,260 @@ function EchoPulseTracker:CreateUI()
 		end
 	end)
 
+	local channelsBtn = CreateTrackerFlatButton(trackerFrame, 118, 26, ECHOPULSE_CHANNELS_BTN or "Canales")
+	channelsBtn:SetPoint("LEFT", clearBtn, "RIGHT", 8, 0)
+	channelsBtn:SetScript("OnClick", function()
+		if EchoPulse_ShowMainWindow then
+			EchoPulse_ShowMainWindow("channels")
+		elseif EchoPulseTracker.ToggleChannelsWindow then
+			EchoPulseTracker:ToggleChannelsWindow()
+		end
+	end)
+
+	local configBtn = CreateTrackerFlatButton(trackerFrame, 128, 26, "Configuración")
+	configBtn:SetPoint("LEFT", channelsBtn, "RIGHT", 8, 0)
+	configBtn:SetScript("OnClick", function()
+		if EchoPulse_ShowMainWindow then
+			EchoPulse_ShowMainWindow("messages")
+		end
+	end)
+
 	RestorePosition()
+end
+
+-- Global Channels Quick-Join Window
+local channelsFrame
+local channelRows = {}
+local currentChannelsTab = "global" -- "global" or "joined"
+
+function EchoPulseTracker:RefreshChannelsUI()
+	if not channelsFrame or not channelsFrame:IsShown() then return end
+
+	local joined = self:GetJoinedChannels()
+	table.sort(joined, function(a, b) return (a.id or 0) < (b.id or 0) end)
+
+	local joinedMap = {}
+	for _, ch in ipairs(joined) do
+		if ch.name then
+			joinedMap[ch.name:lower()] = ch.id
+		end
+	end
+
+	-- Update counter X / 10
+	if channelsFrame.countText then
+		local count = #joined
+		local color = count >= 10 and "ffff3333" or (count >= 8 and "ffffcc00" or "ff00ff00")
+		channelsFrame.countText:SetText(string.format("|c%s%d / 10|r", color, count))
+	end
+
+	-- Update tab highlights
+	if channelsFrame.UpdateTabColors then
+		channelsFrame.UpdateTabColors()
+	end
+
+	-- Hide previous rows
+	for _, row in ipairs(channelRows) do
+		row:Hide()
+	end
+
+	local yOffset = -64
+	local rowCount = 0
+
+	local function GetOrCreateRow(index)
+		local row = channelRows[index]
+		if not row then
+			row = CreateFrame("Frame", nil, channelsFrame)
+			row:SetSize(316, 26)
+
+			row.nameText = row:CreateFontString(nil, "ARTWORK", "GameFontHighlight")
+			row.nameText:SetPoint("LEFT", 6, 0)
+			row.nameText:SetWidth(160)
+			row.nameText:SetJustifyH("LEFT")
+			row.nameText:SetWordWrap(false)
+
+			row.statusText = row:CreateFontString(nil, "ARTWORK", "GameFontHighlightSmall")
+			row.statusText:SetPoint("LEFT", row.nameText, "RIGHT", 4, 0)
+			row.statusText:SetWidth(70)
+			row.statusText:SetJustifyH("CENTER")
+
+			row.actionBtn = CreateFrame("Button", nil, row, "UIPanelButtonTemplate")
+			row.actionBtn:SetSize(68, 22)
+			row.actionBtn:SetPoint("RIGHT", -4, 0)
+
+			channelRows[index] = row
+		end
+		return row
+	end
+
+	if currentChannelsTab == "global" then
+		if channelsFrame.emptyText then channelsFrame.emptyText:Hide() end
+		for i, chName in ipairs(self.GLOBAL_CHANNEL_SUGGESTIONS) do
+			local row = GetOrCreateRow(i)
+			row:ClearAllPoints()
+			row:SetPoint("TOPLEFT", channelsFrame, "TOPLEFT", 12, yOffset)
+			row:Show()
+
+			local channelId = joinedMap[chName:lower()]
+			row.nameText:SetText("|cff00ffff" .. chName .. "|r")
+
+			if channelId then
+				row.statusText:SetText("|cff00ff00/" .. channelId .. " Unido|r")
+				row.actionBtn:SetText(ECHOPULSE_CHANNELS_LEAVE or "Salir")
+				row.actionBtn:SetScript("OnClick", function()
+					EchoPulseTracker:LeaveChannel(chName)
+					C_Timer.After(0.5, function() EchoPulseTracker:RefreshChannelsUI() end)
+				end)
+			else
+				row.statusText:SetText("|cff888888" .. (ECHOPULSE_CHANNELS_NOT_JOINED or "No unido") .. "|r")
+				row.actionBtn:SetText(ECHOPULSE_CHANNELS_JOIN or "Entrar")
+				row.actionBtn:SetScript("OnClick", function()
+					EchoPulseTracker:JoinChannel(chName)
+					C_Timer.After(0.5, function() EchoPulseTracker:RefreshChannelsUI() end)
+				end)
+			end
+
+			yOffset = yOffset - 28
+			rowCount = rowCount + 1
+		end
+	else
+		if #joined == 0 then
+			if channelsFrame.emptyText then
+				channelsFrame.emptyText:SetText(ECHOPULSE_CHANNELS_EMPTY or "No estás unido a ningún canal.")
+				channelsFrame.emptyText:Show()
+			end
+			yOffset = yOffset - 28
+		else
+			if channelsFrame.emptyText then channelsFrame.emptyText:Hide() end
+			for i, ch in ipairs(joined) do
+				local row = GetOrCreateRow(i)
+				row:ClearAllPoints()
+				row:SetPoint("TOPLEFT", channelsFrame, "TOPLEFT", 12, yOffset)
+				row:Show()
+
+				local nameColor = ch.isGlobal and "|cff00ffff" or "|cffffffff"
+				row.nameText:SetText(string.format("|cffffd700/%d|r %s%s|r", ch.id, nameColor, ch.name))
+
+				local tag = ch.isGlobal and "|cff00ff00[GLOBAL]|r" or "|cffaaaaaa[ZONA]|r"
+				row.statusText:SetText(tag)
+
+				row.actionBtn:SetText(ECHOPULSE_CHANNELS_LEAVE or "Salir")
+				local chName = ch.name
+				row.actionBtn:SetScript("OnClick", function()
+					EchoPulseTracker:LeaveChannel(chName)
+					C_Timer.After(0.5, function() EchoPulseTracker:RefreshChannelsUI() end)
+				end)
+
+				yOffset = yOffset - 28
+				rowCount = rowCount + 1
+			end
+		end
+	end
+
+	channelsFrame:SetHeight(math.max(160, math.abs(yOffset) + 46))
+end
+
+function EchoPulseTracker:CreateChannelsUI()
+	if channelsFrame then return end
+
+	channelsFrame = CreateFrame("Frame", "EchoPulseChannelsFrame", UIParent, BackdropTemplateMixin and "BackdropTemplate" or nil)
+	channelsFrame:SetSize(340, 260)
+	channelsFrame:SetPoint("CENTER", UIParent, "CENTER", 0, 0)
+	channelsFrame:SetFrameStrata("DIALOG")
+	channelsFrame:SetToplevel(true)
+	channelsFrame:SetClampedToScreen(true)
+	channelsFrame:EnableMouse(true)
+	channelsFrame:SetMovable(true)
+	channelsFrame:RegisterForDrag("LeftButton")
+
+	channelsFrame:SetBackdrop({
+		bgFile = "Interface\\ChatFrame\\ChatFrameBackground",
+		edgeFile = "Interface\\DialogFrame\\UI-DialogBox-Border",
+		tile = true, tileSize = 32, edgeSize = 16,
+		insets = { left = 4, right = 4, top = 4, bottom = 4 }
+	})
+	channelsFrame:SetBackdropColor(0, 0, 0, 0.92)
+
+	channelsFrame:SetScript("OnDragStart", function(self) self:StartMoving() end)
+	channelsFrame:SetScript("OnDragStop", function(self) self:StopMovingOrSizing() end)
+	channelsFrame:SetScript("OnShow", function() EchoPulseTracker:RefreshChannelsUI() end)
+
+	local title = channelsFrame:CreateFontString(nil, "ARTWORK", "GameFontNormal")
+	title:SetPoint("TOPLEFT", 14, -14)
+	title:SetText(ECHOPULSE_CHANNELS_TITLE or "Gestión de Canales")
+
+	local countText = channelsFrame:CreateFontString(nil, "ARTWORK", "GameFontHighlight")
+	countText:SetPoint("TOPRIGHT", -34, -14)
+	countText:SetText("0 / 10")
+	channelsFrame.countText = countText
+
+	local closeBtn = CreateFrame("Button", nil, channelsFrame, "UIPanelCloseButton")
+	closeBtn:SetPoint("TOPRIGHT", -2, -2)
+	closeBtn:SetScript("OnClick", function() channelsFrame:Hide() end)
+
+	-- Tab 1: Suggested Global Channels
+	local tabGlobal = CreateFrame("Button", nil, channelsFrame, "UIPanelButtonTemplate")
+	tabGlobal:SetSize(110, 22)
+	tabGlobal:SetPoint("TOPLEFT", 12, -36)
+	tabGlobal:SetText(ECHOPULSE_CHANNELS_TAB_GLOBAL or "Globales")
+
+	-- Tab 2: All Joined Channels
+	local tabJoined = CreateFrame("Button", nil, channelsFrame, "UIPanelButtonTemplate")
+	tabJoined:SetSize(110, 22)
+	tabJoined:SetPoint("LEFT", tabGlobal, "RIGHT", 6, 0)
+	tabJoined:SetText(ECHOPULSE_CHANNELS_TAB_JOINED or "Mis Canales")
+
+	local function UpdateTabColors()
+		local fsG = tabGlobal:GetFontString()
+		local fsJ = tabJoined:GetFontString()
+		if fsG and fsJ then
+			if currentChannelsTab == "global" then
+				fsG:SetTextColor(0, 1, 0)
+				fsJ:SetTextColor(1, 0.82, 0)
+			else
+				fsG:SetTextColor(1, 0.82, 0)
+				fsJ:SetTextColor(0, 1, 0)
+			end
+		end
+	end
+	channelsFrame.UpdateTabColors = UpdateTabColors
+
+	tabGlobal:SetScript("OnClick", function()
+		currentChannelsTab = "global"
+		EchoPulseTracker:RefreshChannelsUI()
+	end)
+
+	tabJoined:SetScript("OnClick", function()
+		currentChannelsTab = "joined"
+		EchoPulseTracker:RefreshChannelsUI()
+	end)
+
+	local emptyText = channelsFrame:CreateFontString(nil, "ARTWORK", "GameFontHighlightSmall")
+	emptyText:SetPoint("TOP", channelsFrame, "TOP", 0, -76)
+	emptyText:SetTextColor(0.6, 0.6, 0.6)
+	emptyText:Hide()
+	channelsFrame.emptyText = emptyText
+
+	local refreshBtn = CreateFrame("Button", nil, channelsFrame, "UIPanelButtonTemplate")
+	refreshBtn:SetSize(100, 22)
+	refreshBtn:SetPoint("BOTTOM", 0, 12)
+	refreshBtn:SetText(ECHOPULSE_CHANNELS_REFRESH or "Actualizar")
+	refreshBtn:SetScript("OnClick", function()
+		EchoPulseTracker:RefreshChannelsUI()
+	end)
+
+	channelsFrame:Hide()
+end
+
+function EchoPulseTracker:ToggleChannelsWindow()
+	if not channelsFrame then
+		self:CreateChannelsUI()
+	end
+	if channelsFrame:IsShown() then
+		channelsFrame:Hide()
+	else
+		channelsFrame:Show()
+		self:RefreshChannelsUI()
+	end
 end
 
 -- Create Minimap Button
@@ -756,7 +1091,9 @@ function EchoPulseTracker:CreateMinimapButton()
 				end
 			end
 		elseif button == "RightButton" then
-			if EchoPulse_Category then
+			if EchoPulse_ToggleMainWindow then
+				EchoPulse_ToggleMainWindow("messages")
+			elseif EchoPulse_Category then
 				Settings.OpenToCategory(EchoPulse_Category:GetID())
 			else
 				InterfaceOptionsFrame_OpenToCategory("EchoPulse")

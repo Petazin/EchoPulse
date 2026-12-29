@@ -1,0 +1,22 @@
+## Interface: 16001
+## Title: EchoPulse
+## Author: LenweSaralonde
+## Version: 3.0.0
+## IconTexture: interface/icons/ui_chat.blp
+## Notes: Sends periodic messages in chat.
+## SavedVariables: EP_config
+## SavedVariablesPerCharacter: EP_characterConfig
+## Category: Chat
+## Category-enUS: Chat
+## Category-deDE: Chat
+## Category-esES: Chat
+## Category-esMX: Chat
+## Category-frFR: Discussion
+## Category-itIT: Chat
+## Category-koKR: 대화
+## Category-ptBR: Bate-papo
+## Category-ruRU: Чат
+## Category-zhCN: 聊天
+## Category-zhTW: 對話
+
+EchoPulse.xml

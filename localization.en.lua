@@ -82,5 +82,17 @@ ECHOPULSE_CONFIRM_CLEAN_NON_FAV = "Only Non-Favorites"
 ECHOPULSE_CONFIRM_CLEAN_ALL = "Clear All"
 ECHOPULSE_CONFIRM_CANCEL = "Cancel"
 
+ECHOPULSE_CHANNELS_BTN = "Channels"
+ECHOPULSE_CHANNELS_TITLE = "Channel Manager"
+ECHOPULSE_CHANNELS_TAB_GLOBAL = "Global"
+ECHOPULSE_CHANNELS_TAB_JOINED = "My Channels"
+ECHOPULSE_CHANNELS_JOIN = "Join"
+ECHOPULSE_CHANNELS_LEAVE = "Leave"
+ECHOPULSE_CHANNELS_NOT_JOINED = "Not joined"
+ECHOPULSE_CHANNELS_EMPTY = "You are not joined to any channel."
+ECHOPULSE_CHANNELS_LIMIT_MSG = "10-channel limit reached. Open 'My Channels' and leave one to free a slot."
+ECHOPULSE_CHANNELS_REFRESH = "Refresh"
+
 -- Help updates
 table.insert(ECHOPULSE_HELP, "/pulsetracker : Opens or closes the recruitment tracker.")
+table.insert(ECHOPULSE_HELP, "/pulsechannels : Lists joined channels ([GLOBAL]/[ZONE]) and suggested global channels.")

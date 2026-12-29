@@ -7,6 +7,7 @@ C:\Projects\WoW\Bin\Interface\FrameXML\UI.xsd">
 	<Script file="EchoPulse.lua" />
 	<Script file="EchoPulseTracker.lua" />
 	<Script file="EchoPulseTrackerUI.lua" />
+	<Script file="EchoPulseConfigUI.lua" />
 	<Frame name="EchoPulse_Frame" frameStrata="HIGH" toplevel="true" enableMouse="false" movable="false">
 		<Scripts>
 			<OnLoad function="EchoPulse_OnLoad" />

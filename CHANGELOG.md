@@ -1,5 +1,28 @@
 # Changelog - EchoPulse
 
+## [29/12/2026] v3.0.0 - Edición WoW Forever y Rediseño Moderno
+
+A partir de esta versión, **WoW Forever (`Interface: 16001`)** pasa a ser la línea principal mantenida de EchoPulse. La versión anterior para TBC Classic Anniversary queda congelada en el tag `v2.4.0` (rama `anniversary-legacy`).
+
+- **Compatibilidad WoW Forever (`16001`):**
+  - Añadido `EchoPulse_Forever.toc` (`## Interface: 16001`) y actualizado `EchoPulse.toc` (`## Interface: 16001, 120001`).
+  - Protección contra *secret values* (`issecretvalue` / `canaccessvalue`) en `EchoPulseTracker:OnChatEvent`.
+  - Protección contra `InChatMessagingLockdown` y `InCombatLockdown` en `EchoPulse_OnUpdate` y `EP_queueFrame`.
+  - Fallback seguro `ChatFrameUtil.OpenChat` / `ChatFrame_OpenChat` al susurrar desde el rastreador.
+- **Ventana independiente con diseño moderno (`EchoPulseConfigUI.lua`):**
+  - Nueva interfaz oscura plana (`EchoPulseMainFrame`, `780x520`) con cabecera de estado en vivo (`ACTIVO` / `DETENIDO`), cierre con `ESC`, persistencia de posición y 3 pestañas: **Mensajes**, **Reglas y Rastreador** y **Canales**.
+  - Rediseño completo de la ventana del **Rastreador de Reclutamiento (`EchoPulseTrackerFrame`)** con la misma estética oscura plana y acento dorado.
+- **Selector multi-canal por mensaje:**
+  - Cada entrada ahora permite elegir múltiples canales (base `say`, `yell`, `guild`, `party`, `raid` + canales numerados unidos) mediante un selector con checkboxes y botones rápidos (`Todos Globales`, `Ninguno`, `Listo`).
+  - `EchoPulse_OnUpdate` envía el mismo mensaje a todos los canales seleccionados sin duplicar filas.
+- **Gestión de Canales Globales y Límite `X / 10`:**
+  - Gestor visual con dos pestañas (**Globales** y **Mis Canales**), contador `X / 10` en tiempo real, clasificación `[GLOBAL]` / `[ZONA]`, y botones directos **Entrar** / **Salir**.
+  - Deduplicación automática de `LookingForGroup` / `BuscarGrupo` según el idioma del cliente (`GetLocale()`).
+  - Nuevo comando `/pulsechannels` (alias `/pulsechans`).
+- **Detección mejorada de idioma y hermandad:**
+  - Heurística real de idioma (`ES` / `EN`) basada en el texto del anuncio (en vez del idioma de facción de WoW).
+  - Heurística mejorada para detectar hermandades sin `<...>` (ej. `¡BERSERKERS RECLUTA!`), caché automático por reclutador y consulta `/who` bajo demanda con **`Alt + Clic Izquierdo`** en filas activas.
+
 ## [06/07/2026] v2.4.0
 
 - Added Recruitment Tracker: Passive real-time chat scanning for recruitment advertisements based on customizable keywords (defaults: `recru, reclu, recrui, recluta`).

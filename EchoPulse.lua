@@ -129,10 +129,11 @@ function EchoPulse_OnLoad()
 	SLASH_ECHOPULSE1 = "/pulse"
 
 	SlashCmdList["ECHOPULSECONFIG"] = function()
-		if EchoPulse_Category then
+		if EchoPulse_ToggleMainWindow then
+			EchoPulse_ToggleMainWindow("messages")
+		elseif EchoPulse_Category then
 			Settings.OpenToCategory(EchoPulse_Category:GetID())
 		else
-			-- Fallback for older versions or if ID not available
 			InterfaceOptionsFrame_OpenToCategory("EchoPulse")
 		end
 	end
@@ -157,6 +158,15 @@ function EchoPulse_OnLoad()
 	end
 	SLASH_ECHOPULSETRACKER1 = "/pulsetracker"
 	SLASH_ECHOPULSETRACKER2 = "/tracker"
+
+	-- Channels report Slash Command
+	SlashCmdList["ECHOPULSECHANNELS"] = function()
+		if EchoPulseTracker and EchoPulseTracker.ReportChannels then
+			EchoPulseTracker:ReportChannels()
+		end
+	end
+	SLASH_ECHOPULSECHANNELS1 = "/pulsechannels"
+	SLASH_ECHOPULSECHANNELS2 = "/pulsechans"
 
 	-- Help
 	SlashCmdList["ECHOPULSEHELP"] = function()
@@ -259,6 +269,10 @@ function EchoPulse_OnEvent(self, event)
 	end
 end
 
+function EchoPulse_IsActive()
+	return isPulseActive
+end
+
 function EchoPulse_On()
 	isPulseActive = true
 	DEFAULT_CHAT_FRAME:AddMessage(ECHOPULSE_ACTIVE, 1, 1, 1)
@@ -268,6 +282,9 @@ function EchoPulse_On()
 		entryTimers[i] = entry.rate
 		entry.nextTargetRate = entry.rate
 	end
+	if EchoPulseMainFrame and EchoPulseMainFrame.refreshToggle then
+		EchoPulseMainFrame.refreshToggle()
+	end
 	if EchoPulseOptionsPanel and EchoPulseOptionsPanel.refreshToggle then
 		EchoPulseOptionsPanel.refreshToggle()
 	end
@@ -276,9 +293,40 @@ end
 function EchoPulse_Off()
 	isPulseActive = false
 	DEFAULT_CHAT_FRAME:AddMessage(ECHOPULSE_INACTIVE, 1, 1, 1)
+	if EchoPulseMainFrame and EchoPulseMainFrame.refreshToggle then
+		EchoPulseMainFrame.refreshToggle()
+	end
 	if EchoPulseOptionsPanel and EchoPulseOptionsPanel.refreshToggle then
 		EchoPulseOptionsPanel.refreshToggle()
 	end
+end
+
+-- Parses entry channels supporting both entry.channels (array) and comma-separated entry.channel
+function EchoPulse_GetEntryChannels(entry)
+	local result = {}
+	local seen = {}
+	local function add(ch)
+		if not ch then return end
+		ch = strtrim(ch)
+		if ch ~= "" then
+			local key = ch:lower()
+			if not seen[key] then
+				seen[key] = true
+				table.insert(result, ch)
+			end
+		end
+	end
+
+	if entry.channels and type(entry.channels) == "table" and #entry.channels > 0 then
+		for _, ch in ipairs(entry.channels) do
+			add(ch)
+		end
+	elseif entry.channel and type(entry.channel) == "string" then
+		for part in string.gmatch(entry.channel, "[^,]+") do
+			add(part)
+		end
+	end
+	return result
 end
 
 function EchoPulse_OnUpdate(self, elapsed)
@@ -286,6 +334,10 @@ function EchoPulse_OnUpdate(self, elapsed)
 	
 	-- Update queue frame visibility FIRST so we never get stuck in combat with a visible frame
 	if #EP_queue > 0 then
+		if (InCombatLockdown and InCombatLockdown()) or (C_ChatInfo and C_ChatInfo.InChatMessagingLockdown and C_ChatInfo.InChatMessagingLockdown()) then
+			EP_queueFrame:Hide()
+			return
+		end
 		EP_queueFrame:SetFrameStrata('TOOLTIP')
 		EP_queueFrame:SetFrameLevel(UIParent:GetFrameLevel() + 1000)
 		EP_queueFrame:Show()
@@ -301,6 +353,7 @@ function EchoPulse_OnUpdate(self, elapsed)
 
 	-- Smart Pauses
 	if EP_characterConfig.smartPauseCombat and UnitAffectingCombat("player") then return end
+	if C_ChatInfo and C_ChatInfo.InChatMessagingLockdown and C_ChatInfo.InChatMessagingLockdown() then return end
 	if EP_characterConfig.smartPauseInstance then
 		local inInstance, instanceType = IsInInstance()
 		if inInstance and (instanceType == "party" or instanceType == "raid" or instanceType == "arena") then return end
@@ -318,9 +371,12 @@ function EchoPulse_OnUpdate(self, elapsed)
 
 			if entryTimers[i] >= entry.nextTargetRate then
 				if not entry.cityOnly or IsResting() then
-					local system, channelNumber = EchoPulse_GetChannel(entry.channel)
-					if system then
-						EP_SendChatMessage(entry.message, system, nil, channelNumber)
+					local channels = EchoPulse_GetEntryChannels(entry)
+					for _, chName in ipairs(channels) do
+						local system, channelNumber = EchoPulse_GetChannel(chName)
+						if system then
+							EP_SendChatMessage(entry.message, system, nil, channelNumber)
+						end
 					end
 				end
 				entryTimers[i] = 0
@@ -364,6 +420,7 @@ function EchoPulse_GetChannel(channel)
 	if not channel then return nil end
 	local ch = strlower(strtrim(channel))
 	if ch == "say" or ch == "s" then return "SAY", nil, ch
+	elseif ch == "yell" or ch == "y" then return "YELL", nil, ch
 	elseif ch == "guild" or ch == "g" then return "GUILD", nil, ch
 	elseif ch == "raid" or ch == "ra" then return "RAID", nil, ch
 	elseif ch == "party" or ch == "p" or ch == "gr" then return "PARTY", nil, ch
@@ -379,6 +436,10 @@ end
 -- ===========================================
 
 function EchoPulse_CreateOptionsPanel()
+	if EchoPulse_CreateModernConfigUI then
+		EchoPulse_CreateModernConfigUI()
+		return
+	end
 	local panel = CreateFrame("Frame", "EchoPulseOptionsPanel", UIParent)
 	panel.name = "EchoPulse"
 	
@@ -797,6 +858,17 @@ function EchoPulse_CreateOptionsPanel()
 	openTrackerBtn:SetScript("OnClick", function()
 		if EchoPulseTracker and EchoPulseTracker.ToggleWindow then
 			EchoPulseTracker:ToggleWindow()
+		end
+	end)
+
+	-- Global Channels Button
+	local channelsBtn = CreateFrame("Button", nil, panel, "UIPanelButtonTemplate")
+	channelsBtn:SetSize(120, 25)
+	channelsBtn:SetPoint("BOTTOMLEFT", openTrackerBtn, "BOTTOMRIGHT", 10, 0)
+	channelsBtn:SetText(ECHOPULSE_CHANNELS_BTN or "Canales Globales")
+	channelsBtn:SetScript("OnClick", function()
+		if EchoPulseTracker and EchoPulseTracker.ToggleChannelsWindow then
+			EchoPulseTracker:ToggleChannelsWindow()
 		end
 	end)
 
